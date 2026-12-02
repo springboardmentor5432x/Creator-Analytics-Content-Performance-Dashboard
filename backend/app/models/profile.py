@@ -40,6 +40,8 @@ class CreatorProfile(Base):
         String(255)
     )
 
+    youtube_channel_id = Column(String(100), nullable=True)
+
     user = relationship(
         "User",
         back_populates="creator_profile"

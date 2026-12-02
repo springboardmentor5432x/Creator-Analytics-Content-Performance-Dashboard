@@ -17,3 +17,13 @@ frontend/dist/
 
 # Python cache
 .pytest_cache/
+# Ignore environment files and local secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Ignore local backup files
+*.bak

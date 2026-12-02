@@ -21,3 +21,57 @@
 @media(max-width:1200px){.rd-shell{grid-template-columns:205px minmax(0,1fr)}.rd-sidebar{padding:20px 10px}.rd-main{padding:22px 16px}.rd-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rd-chart-grid{grid-template-columns:minmax(0,1.3fr) minmax(250px,1fr)}.rd-header-tools .rd-search{width:165px}.rd-agency-art,.rd-admin-art{width:200px}}
 @media(max-width:850px){.rd-shell{grid-template-columns:1fr}.rd-sidebar{position:relative;height:auto;min-height:0;overflow:visible;border-right:0;border-bottom:1px solid #e9eaf4;padding:12px}.rd-brand{padding-bottom:12px}.rd-workspace,.rd-nav-label,.rd-side-promo{display:none}.rd-nav{display:flex;overflow-x:auto;gap:4px}.rd-nav a,.rd-nav button{white-space:nowrap;flex:none;padding:9px}.rd-pref{display:none}.rd-chart-grid,.rd-bottom-grid{grid-template-columns:1fr}.rd-header{align-items:flex-start}.rd-header-tools .rd-search{display:none}.rd-agency-art,.rd-admin-art{width:180px}.rd-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.rd-main{padding:18px 11px}.rd-header{display:block}.rd-header-tools{margin-top:13px}.rd-header h1{font-size:24px}.rd-agency-hero,.rd-admin-hero{padding:18px;min-height:0}.rd-agency-art,.rd-admin-art{position:absolute;right:-15px;bottom:-4px;width:135px;opacity:.45}.rd-agency-hero .rd-hero-copy,.rd-admin-hero>div:first-child{max-width:100%;padding-right:22px}.rd-agency-hero h2,.rd-admin-hero h2{font-size:22px}.rd-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rd-stat{padding:11px}.rd-stat>strong{font-size:21px}.rd-stat:last-child>strong{font-size:17px}.rd-chart-grid{grid-template-columns:minmax(0,1fr)}.rd-panel{padding:12px}.rd-donut{width:125px;height:125px}.rd-donut:after{inset:16px}.rd-legend{gap:8px}.rd-line-chart{height:145px}.rd-usage-bars{height:170px}.rd-section-head h2{font-size:14px}.rd-date{display:none}}
+
+/* Minimal Agency/Admin data-management controls; existing dashboard layout is unchanged. */
+#agency-campaigns form label{display:flex;flex-direction:column;gap:5px;color:#77718b;font-size:11px;font-weight:600}
+#agency-campaigns form input,#agency-campaigns form select{width:100%;min-width:0;padding:9px 10px;border:1px solid #e5e0ef;border-radius:8px;background:#fff;color:#25213b;font:inherit;font-size:12px;outline:none}
+#agency-campaigns form input:focus,#agency-campaigns form select:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf61a}
+#agency-campaigns form button{border:0;border-radius:8px;padding:8px 12px;background:#8054ee;color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+#agency-campaigns form button[type=button]{background:#f0edf6;color:#514967}
+#agency-campaigns form button:disabled{opacity:.6;cursor:wait}
+.rd-campaign-side .rd-text-button{font-size:10px;padding:2px 4px}
+.rd-users-panel td .rd-text-button{font-size:11px}
+
+
+
+/* CreatorIQ Agency graph layout fix — appended safely */
+.rd-chart-grid {
+  align-items: start;
+}
+
+.rd-performance {
+  min-width: 0;
+  align-self: start;
+  overflow: hidden;
+}
+
+.rd-line-chart {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.rd-line-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.rd-x-labels {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.rd-x-labels span {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+

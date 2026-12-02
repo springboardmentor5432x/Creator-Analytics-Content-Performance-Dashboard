@@ -1,27 +1,18 @@
-
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+﻿import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import AgencyDashboard from "./pages/AgencyDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
-import ProtectedRoute from "./components/ProtectedRoute";
 import MarketingDashboard from "./pages/MarketingDashboard";
+import ProtectedRoute from "./components/ProtectedRoute";
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route
-          path="/"
-          element={<Navigate to="/login" replace />}
-        />
-
+        <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
@@ -34,35 +25,34 @@ function App() {
           }
         />
 
-<Route
-  path="/agency-dashboard"
-  element={
-    <ProtectedRoute>
-      <AgencyDashboard />
-    </ProtectedRoute>
-  }
-/>
-
-<Route
-  path="/admin-dashboard"
-  element={
-    <ProtectedRoute>
-      <AdminDashboard />
-    </ProtectedRoute>
-  }
-/>
-<Route
-  path="/marketing-dashboard"
-  element={
-    <ProtectedRoute allowedRoles={["marketing_team"]}>
-      <MarketingDashboard />
-    </ProtectedRoute>
-  }
-/>
         <Route
-          path="*"
-          element={<Navigate to="/login" replace />}
+          path="/agency-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["agency"]}>
+              <AgencyDashboard />
+            </ProtectedRoute>
+          }
         />
+
+        <Route
+          path="/marketing-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["marketing_team"]}>
+              <MarketingDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/admin-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["administrator"]}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );
