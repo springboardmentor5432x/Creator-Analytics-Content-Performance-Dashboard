@@ -1,0 +1,76 @@
+﻿.dynamic-dashboard {
+  min-height: 100vh;
+  padding: 34px clamp(16px, 4vw, 56px);
+  background: #f7f7fb;
+  color: #242238;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.dynamic-header {
+  max-width: 1440px; margin: 0 auto 24px; display: flex;
+  align-items: center; justify-content: space-between; gap: 20px;
+}
+.dynamic-eyebrow { color: #7956c9; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
+.dynamic-header h1 { margin: 8px 0; font-size: clamp(25px, 3vw, 36px); color: #21183f; }
+.dynamic-header p { margin: 0; color: #777487; }
+.dynamic-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.dynamic-actions button {
+  border: 0; border-radius: 10px; padding: 11px 17px; cursor: pointer;
+  color: white; background: #7654c8; font-weight: 700;
+}
+.dynamic-actions button.secondary { color: #514b66; background: white; border: 1px solid #e7e4ef; }
+.dynamic-actions button:disabled { opacity: .6; cursor: wait; }
+.dynamic-grid {
+  max-width: 1440px; margin: 0 auto 22px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+}
+.dynamic-grid.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dynamic-card, .dynamic-panel {
+  background: white; border: 1px solid #eeecf4; border-radius: 16px;
+  box-shadow: 0 5px 22px rgba(37, 28, 69, .035);
+}
+.dynamic-card { padding: 20px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.dynamic-card span { color: #777487; font-size: 13px; }
+.dynamic-card strong { font-size: clamp(24px, 3vw, 30px); color: #28233d; overflow-wrap: anywhere; }
+.dynamic-card small { color: #8a8798; }
+.dynamic-panel { max-width: 1440px; margin: 0 auto 22px; padding: 22px; }
+.dynamic-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 17px; }
+.dynamic-panel-heading h2 { margin: 0 0 5px; font-size: 19px; color: #28233d; }
+.dynamic-panel-heading p { margin: 0; color: #858194; font-size: 13px; }
+.dynamic-panel-heading > span { color: #7956c9; background: #f3efff; padding: 7px 10px; border-radius: 20px; font-size: 12px; white-space: nowrap; }
+.dynamic-table-wrap { width: 100%; overflow-x: auto; }
+.dynamic-table { width: 100%; border-collapse: collapse; text-align: left; min-width: 760px; }
+.dynamic-table th { color: #898598; font-size: 10px; letter-spacing: .8px; padding: 13px 12px; background: #faf9fc; white-space: nowrap; }
+.dynamic-table td { padding: 15px 12px; border-bottom: 1px solid #f0eef5; color: #4c485d; font-size: 13px; }
+.dynamic-status, .dynamic-role-badge { display: inline-block; border-radius: 20px; padding: 5px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.dynamic-status.active { color: #168052; background: #e9f8f0; }
+.dynamic-status.inactive { color: #a45c31; background: #fff2e8; }
+.dynamic-role-badge { color: #6545aa; background: #f1edff; }
+.dynamic-note { max-width: 1440px; margin: 0 auto 20px; color: #8b6a35; background: #fff8e9; border-radius: 9px; padding: 12px 14px; font-size: 12px; line-height: 1.6; }
+.dynamic-error { max-width: 1440px; margin: 0 auto 20px; padding: 14px; border-radius: 10px; color: #a22c37; background: #fff0f1; }
+.dynamic-empty, .dynamic-message { color: #777487; padding: 16px 0; text-align: center; }
+.dynamic-loading { max-width: 1440px; margin: 15vh auto; text-align: center; color: #6e5a9e; font-weight: 700; }
+.dynamic-source-note { max-width: 1440px; margin: 0 auto 16px; color: #6d687d; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+.dynamic-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #1ca66a; box-shadow: 0 0 0 4px #e4f7ed; }
+.dynamic-filters { display: flex; gap: 10px; margin: 0 0 15px; }
+.dynamic-filters input, .dynamic-filters select {
+  min-height: 42px; border: 1px solid #e5e1ed; border-radius: 9px;
+  padding: 9px 12px; color: #373149; background: #fff; font: inherit;
+}
+.dynamic-filters input { flex: 1; min-width: 180px; }
+.dynamic-filters select { min-width: 180px; }
+.dynamic-role-list { display: grid; gap: 15px; }
+.dynamic-role-row { display: grid; grid-template-columns: 150px 55px minmax(100px, 1fr) 45px; gap: 14px; align-items: center; color: #5d586e; font-size: 13px; }
+.dynamic-role-row strong { color: #28233d; }
+.dynamic-role-track { height: 9px; border-radius: 20px; background: #f0edf7; overflow: hidden; }
+.dynamic-role-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b68dc, #b58cf2); }
+@media (max-width: 850px) {
+  .dynamic-header { align-items: flex-start; flex-direction: column; }
+  .dynamic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .dynamic-grid, .dynamic-grid.compact { grid-template-columns: 1fr; }
+  .dynamic-dashboard { padding: 22px 13px; }
+  .dynamic-panel { padding: 15px; }
+  .dynamic-filters { flex-direction: column; }
+  .dynamic-role-row { grid-template-columns: 105px 35px minmax(55px, 1fr) 35px; gap: 7px; font-size: 11px; }
+}

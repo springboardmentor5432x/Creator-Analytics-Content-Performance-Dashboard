@@ -8,6 +8,7 @@ class CreatorProfileUpdate(BaseModel):
     niche: str | None = None
     location: str | None = None
     website_url: str | None = None
+    youtube_channel_id: str | None = None
 
 
 class CreatorProfileResponse(CreatorProfileUpdate):
