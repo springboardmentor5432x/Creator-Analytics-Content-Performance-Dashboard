@@ -1,0 +1,15 @@
+
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+python-dotenv
+PyJWT
+pwdlib[argon2]
+pydantic[email]
+google-auth
+google-auth-oauthlib
+google-api-python-client
+cryptography
+reportlab
+openpyxl

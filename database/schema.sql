@@ -111,14 +111,38 @@ CREATE TABLE platform_stats (
     UNIQUE (account_id, date)
 );
 
+CREATE TABLE sponsorships (
+    sponsorship_id SERIAL PRIMARY KEY,
+    creator_id INTEGER NOT NULL
+        REFERENCES creators(creator_id) ON DELETE CASCADE,
+    campaign_id INTEGER
+        REFERENCES campaigns(campaign_id) ON DELETE SET NULL,
+    sponsor_name VARCHAR(200) NOT NULL,
+    sponsorship_name VARCHAR(200) NOT NULL,
+    agreed_payment NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    currency VARCHAR(3) NOT NULL DEFAULT 'INR',
+    payment_status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    start_date DATE,
+    end_date DATE,
+    notes TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE revenue (
     revenue_id SERIAL PRIMARY KEY,
     creator_id INTEGER NOT NULL
         REFERENCES creators(creator_id) ON DELETE CASCADE,
+    campaign_id INTEGER
+        REFERENCES campaigns(campaign_id) ON DELETE SET NULL,
+    sponsorship_id INTEGER
+        REFERENCES sponsorships(sponsorship_id) ON DELETE SET NULL,
+    sponsor_name VARCHAR(200),
     title VARCHAR(200) NOT NULL,
     source VARCHAR(100) NOT NULL,
     amount NUMERIC(12, 2) NOT NULL CHECK (amount >= 0),
     currency VARCHAR(3) NOT NULL DEFAULT 'INR',
+    payment_status VARCHAR(30) NOT NULL DEFAULT 'paid',
     date DATE NOT NULL,
     description TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -126,11 +150,15 @@ CREATE TABLE revenue (
 
 CREATE TABLE reports (
     report_id SERIAL PRIMARY KEY,
-    creator_id INTEGER NOT NULL
+    user_id INTEGER
+        REFERENCES users(user_id) ON DELETE CASCADE,
+    creator_id INTEGER
         REFERENCES creators(creator_id) ON DELETE CASCADE,
+    title VARCHAR(200),
     report_type VARCHAR(100) NOT NULL,
     file_path TEXT NOT NULL,
     file_format VARCHAR(20) NOT NULL,
+    summary JSONB DEFAULT '{}'::JSONB,
     generated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

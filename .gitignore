@@ -1,5 +1,3 @@
-.env
-.env.*
 !.env.example
 **/venv/
 **/.venv/
@@ -8,7 +6,13 @@
 **/node_modules/
 **/dist/
 backend/main_backup.py
+backend/main_backup2.py
+backend/main_backup3.py
 database/schema_backup.sql
 frontend/src/App.backup.css
 frontend/src/App.backup.jsx
 frontend/src/App_backup.txt
+frontend/src/App_Backup2.css
+frontend/src/App_Backup2.jsx
+frontend/src/App_Backup3.jsx
+config.bat
