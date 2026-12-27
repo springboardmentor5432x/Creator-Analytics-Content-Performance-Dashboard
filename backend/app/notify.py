@@ -4,13 +4,26 @@ Every notification emitted for a user passes through :func:`notification_allowed
 so the toggles the user controls in Account Settings actually take effect at
 emit time. ``pref_key=None`` categories (for example, security-relevant events)
 are always delivered.
+
+An optional best-effort external dispatcher mirrors new notifications to a
+webhook or SMTP email when configured. When neither channel is configured the
+dispatcher logs a structured line and delivery stays in-app only — missing
+credentials are never an error.
 """
 
 from __future__ import annotations
 
+import logging
+import smtplib
+from email.message import EmailMessage
+
+import httpx
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import CreatorProfile, Notification, User
+
+logger = logging.getLogger("creatoriq.notifications")
 
 # Maps a user-facing preference toggle (see account.DEFAULT_NOTIFICATION_PREFERENCES)
 # to the notification categories it controls.
@@ -84,4 +97,77 @@ def create_notification(
         link=link,
     )
     db.add(notification)
+    deliver_external(
+        recipient=recipient,
+        title=title,
+        message=message,
+        category=category,
+    )
     return notification
+
+
+def deliver_external(
+    *,
+    recipient: User | None,
+    title: str,
+    message: str,
+    category: str,
+) -> None:
+    """Best-effort webhook/email mirror of an in-app notification.
+
+    Webhook takes priority when configured; SMTP is the fallback. Any delivery
+    failure is logged and swallowed so a broken external channel can never
+    break notification creation or a request. When nothing is configured a
+    single structured log line records the in-app-only decision.
+    """
+    timeout = settings.notification_delivery_timeout_seconds
+
+    if settings.notification_webhook_url:
+        try:
+            with httpx.Client(timeout=timeout) as client:
+                response = client.post(
+                    settings.notification_webhook_url,
+                    json={
+                        "title": title,
+                        "message": message,
+                        "category": category,
+                        "recipient_email": recipient.email if recipient else None,
+                    },
+                )
+                response.raise_for_status()
+            return
+        except Exception as exc:  # noqa: BLE001 - delivery must never raise
+            logger.warning(
+                "Notification webhook delivery failed: %s", exc
+            )
+
+    if settings.smtp_host:
+        try:
+            email = EmailMessage()
+            email["Subject"] = f"CreatorIQ: {title}"
+            email["From"] = settings.notifications_from_email
+            email["To"] = recipient.email if recipient else ""
+            email.set_content(
+                f"{message}\n\nCategory: {category}\n"
+                "Sent from the CreatorIQ workspace."
+            )
+
+            with smtplib.SMTP(
+                settings.smtp_host, settings.smtp_port, timeout=timeout
+            ) as server:
+                server.starttls()
+                if settings.smtp_username and settings.smtp_password:
+                    server.login(
+                        settings.smtp_username, settings.smtp_password
+                    )
+                server.send_message(email)
+            return
+        except Exception as exc:  # noqa: BLE001 - delivery must never raise
+            logger.warning("Notification email delivery failed: %s", exc)
+
+    logger.info(
+        "No external notification channel configured; delivered in-app only "
+        "(category=%s, title=%s)",
+        category,
+        title,
+    )

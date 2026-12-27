@@ -4,14 +4,32 @@ __pycache__/
 .venv/
 venv/
 .env
+.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
 *.db
+*.db-shm
+*.db-wal
 *.db.bak
 *.sqlite3
 .pytest_cache/
+coverage/
+.coverage
+htmlcov/
 
-# Node
+# Node / Build / Deployment
 node_modules/
 dist/
+.vitest/
+.vercel/
+*.tsbuildinfo
+
+# Logs & Temp
+*.log
+logs/
+tmp/
+temp/
 
 # Editors/OS
 .vscode/

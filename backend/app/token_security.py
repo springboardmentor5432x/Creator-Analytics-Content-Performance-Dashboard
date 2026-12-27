@@ -17,15 +17,16 @@ def _get_fernet(key: str | None = None) -> Fernet:
 
     if not isinstance(encryption_key, str) or not encryption_key.strip():
         raise TokenEncryptionConfigurationError(
-            "OAuth token encryption key is not configured."
+            "OAuth token encryption key is not configured. "
+            "Set OAUTH_TOKEN_ENCRYPTION_KEY (or TOKEN_ENCRYPTION_KEY) in backend/.env using a valid Fernet key."
         )
 
     try:
-        return Fernet(encryption_key.encode("utf-8"))
+        return Fernet(encryption_key.strip().encode("utf-8"))
     except (ValueError, TypeError, AttributeError) as exc:
         raise TokenEncryptionConfigurationError(
             "OAuth token encryption key is invalid. "
-            "Generate a valid Fernet key."
+            "Generate a valid Fernet key for OAUTH_TOKEN_ENCRYPTION_KEY (or TOKEN_ENCRYPTION_KEY)."
         ) from exc
 
 

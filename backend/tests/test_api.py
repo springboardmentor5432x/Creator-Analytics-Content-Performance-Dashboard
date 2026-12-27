@@ -10,6 +10,14 @@ def test_root_and_health_are_available(client: TestClient):
     assert health.json()["status"] == "ok"
 
 
+def test_health_ready_reports_database_connectivity(client: TestClient):
+    response = client.get("/health/ready")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["database"] == "connected"
+
+
 def test_protected_dashboard_rejects_missing_token(client: TestClient):
     response = client.get("/api/dashboard/summary")
     assert response.status_code == 401
@@ -179,6 +187,70 @@ def test_dashboard_summary_uses_selected_period_and_available_metrics(client: Te
     assert thirty_days["total_engagements"] == 15
     assert ninety_days["views_period"] == 110
     assert ninety_days["total_engagements"] == 20
+
+
+def test_dashboard_exposes_first_sync_x_snapshot_as_current_data(client: TestClient, test_engine):
+    from datetime import date
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app.models import ContentMetric, ContentPost, ContentSnapshot, CreatorProfile, SocialAccount
+
+    registration = client.post("/api/auth/register", json={
+        "email": "x-snapshot-dashboard@example.com",
+        "full_name": "X Snapshot Dashboard",
+        "password": "StrongPass@123",
+        "creator_name": "X Snapshot Dashboard",
+        "niche": "Testing",
+    })
+    assert registration.status_code == 201, registration.text
+
+    session_factory = sessionmaker(bind=test_engine, expire_on_commit=False)
+    with session_factory() as db:
+        profile = db.query(CreatorProfile).filter_by(user_id=registration.json()["user"]["id"]).one()
+        account = SocialAccount(
+            creator_profile_id=profile.id,
+            platform="X",
+            handle="@x_snapshot_dashboard",
+            followers_count=125,
+            is_connected=True,
+        )
+        db.add(account)
+        db.flush()
+        post = ContentPost(
+            social_account_id=account.id,
+            external_post_id="x-snapshot-dashboard-post",
+            title="Synced X post",
+            content_type="Post",
+        )
+        db.add(post)
+        db.flush()
+        db.add(ContentMetric(content_post_id=post.id, recorded_on=date.today()))
+        db.add(ContentSnapshot(
+            content_post_id=post.id,
+            latest_views=500,
+            latest_likes=20,
+            latest_comments=3,
+            latest_shares=5,
+            latest_saves=2,
+            metrics_available=["views", "likes", "comments", "shares", "saves"],
+            source="x_api_v2",
+        ))
+        db.commit()
+
+    headers = {"Authorization": "Bearer " + registration.json()["access_token"]}
+    summary = client.get("/api/dashboard/summary", headers=headers).json()
+    platforms = client.get("/api/dashboard/platforms", headers=headers).json()["platforms"]
+    posts = client.get("/api/dashboard/top-content", headers=headers).json()["posts"]
+
+    assert summary["current_views"] == 500
+    assert summary["current_interactions"] == 30
+    assert summary["metric_availability"]["current_views"] is True
+    assert summary["metric_availability"]["current_interactions"] is True
+    assert platforms[0]["current_views"] == 500
+    assert platforms[0]["current_interactions"] == 30
+    assert posts[0]["current_views"] == 500
+    assert posts[0]["current_interactions"] == 30
 
 
 def test_creator_cannot_change_roles(client: TestClient, creator_token: str):

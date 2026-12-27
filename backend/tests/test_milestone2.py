@@ -795,11 +795,11 @@ def test_instagram_and_facebook_connectors_are_implemented_but_require_credentia
         "meta_oauth_client_id": settings.meta_oauth_client_id,
         "meta_oauth_client_secret": settings.meta_oauth_client_secret,
         "facebook_oauth_config_id": settings.facebook_oauth_config_id,
-        "instagram_client_id": settings.instagram_client_id,
-        "instagram_client_secret": settings.instagram_client_secret,
-        "instagram_config_id": settings.instagram_config_id,
+        "instagram_api_config_id": settings.instagram_api_config_id,
         "linkedin_client_id": settings.linkedin_client_id,
         "linkedin_client_secret": settings.linkedin_client_secret,
+        "linkedin_community_client_id": settings.linkedin_community_client_id,
+        "linkedin_community_client_secret": settings.linkedin_community_client_secret,
         "x_client_id": settings.x_client_id,
         "x_client_secret": settings.x_client_secret,
     }
@@ -807,11 +807,11 @@ def test_instagram_and_facebook_connectors_are_implemented_but_require_credentia
         settings.meta_oauth_client_id = ""
         settings.meta_oauth_client_secret = ""
         settings.facebook_oauth_config_id = ""
-        settings.instagram_client_id = ""
-        settings.instagram_client_secret = ""
-        settings.instagram_config_id = ""
+        settings.instagram_api_config_id = ""
         settings.linkedin_client_id = ""
         settings.linkedin_client_secret = ""
+        settings.linkedin_community_client_id = ""
+        settings.linkedin_community_client_secret = ""
         # Clear X credentials too so this assertion is independent of the
         # developer's local backend/.env configuration.
         settings.x_client_id = ""
@@ -834,11 +834,11 @@ def test_instagram_and_facebook_connectors_are_implemented_but_require_credentia
         settings.meta_oauth_client_id = monkeypatch_values["meta_oauth_client_id"]
         settings.meta_oauth_client_secret = monkeypatch_values["meta_oauth_client_secret"]
         settings.facebook_oauth_config_id = monkeypatch_values["facebook_oauth_config_id"]
-        settings.instagram_client_id = monkeypatch_values["instagram_client_id"]
-        settings.instagram_client_secret = monkeypatch_values["instagram_client_secret"]
-        settings.instagram_config_id = monkeypatch_values["instagram_config_id"]
+        settings.instagram_api_config_id = monkeypatch_values["instagram_api_config_id"]
         settings.linkedin_client_id = monkeypatch_values["linkedin_client_id"]
         settings.linkedin_client_secret = monkeypatch_values["linkedin_client_secret"]
+        settings.linkedin_community_client_id = monkeypatch_values["linkedin_community_client_id"]
+        settings.linkedin_community_client_secret = monkeypatch_values["linkedin_community_client_secret"]
         settings.x_client_id = monkeypatch_values["x_client_id"]
         settings.x_client_secret = monkeypatch_values["x_client_secret"]
 
@@ -908,15 +908,24 @@ def test_instagram_sync_maps_mocked_media_and_follower_deltas(test_engine, monke
         )
         db.add(account)
         db.flush()
-        monkeypatch.setattr(instagram_service, "get_profile", lambda _token: {
-            "user_id": "ig-user-m2-test", "username": "m2_instagram_sync", "followers_count": 125,
+        db.add(
+            SocialAccount(
+                creator_profile_id=profile.id,
+                platform="Instagram",
+                handle="@m2_instagram_sync",
+                is_connected=True,
+            )
+        )
+        db.flush()
+        monkeypatch.setattr(instagram_service, "get_profile", lambda _token, _ig_id: {
+            "id": "ig-user-m2-test", "username": "m2_instagram_sync", "followers_count": 125,
         })
 
         def fake_graph_get(path, _token, params=None):
-            if path == "me/media":
+            if path == "ig-user-m2-test/media":
                 return {"data": [{
-                    "id": "ig-media-m2-test", "caption": "Milestone two reel",
-                    "media_type": "VIDEO", "media_product_type": "REELS",
+                    "id": "ig-media-m2-test",
+                    "media_type": "VIDEO",
                     "permalink": "https://www.instagram.com/reel/test", "timestamp": "2026-10-27T12:00:00+0000",
                     "like_count": 80, "comments_count": 10,
                 }]}
@@ -930,13 +939,20 @@ def test_instagram_sync_maps_mocked_media_and_follower_deltas(test_engine, monke
             raise AssertionError(f"Unexpected Instagram API path: {path}")
 
         monkeypatch.setattr(instagram_service, "graph_get", fake_graph_get)
-        result = instagram_service.sync_instagram_account(db, account, "mock-access-token")
+        result = instagram_service.sync_instagram_account(
+            db,
+            account,
+            "mock-access-token",
+            instagram_user_id="ig-user-m2-test",
+        )
         db.commit()
         post = db.query(ContentPost).filter_by(external_post_id="ig-media-m2-test").one()
         snapshot = db.query(__import__("app.models", fromlist=["ContentSnapshot"]).ContentSnapshot).filter_by(content_post_id=post.id).one()
         metric = db.query(ContentMetric).filter_by(content_post_id=post.id, recorded_on=date.today()).one()
         today_account_metric = db.query(AccountMetric).filter_by(social_account_id=account.id, recorded_on=date.today()).one()
         assert result["posts_synced"] == 1
+        assert account.handle == "@m2-instagram-sync"
+        assert any("username is already used" in warning for warning in result["warnings"])
         assert account.followers_count == 125
         assert metric.views == 0  # first sync is only a cumulative baseline, not fake daily activity
         assert snapshot.latest_views == 1500
@@ -955,12 +971,21 @@ def test_facebook_sync_maps_mocked_page_posts_and_follower_deltas(test_engine, m
         account = SocialAccount(
             creator_profile_id=profile.id,
             platform="Facebook",
-            handle="CreatorIQ Test Page",
+            handle="fb-page-m2-test",
             followers_count=100,
             is_connected=True,
             last_synced_at=datetime.now(timezone.utc) - timedelta(days=1),
         )
         db.add(account)
+        db.flush()
+        db.add(
+            SocialAccount(
+                creator_profile_id=profile.id,
+                platform="Facebook",
+                handle="CreatorIQ Test Page",
+                is_connected=True,
+            )
+        )
         db.flush()
         account._provider_account_id = "fb-page-m2-test"
 
@@ -996,6 +1021,8 @@ def test_facebook_sync_maps_mocked_page_posts_and_follower_deltas(test_engine, m
         metric = db.query(ContentMetric).filter_by(content_post_id=post.id, recorded_on=date.today()).one()
         account_metric = db.query(AccountMetric).filter_by(social_account_id=account.id, recorded_on=date.today()).one()
         assert result["posts_synced"] == 1
+        assert account.handle == "fb-page-m2-test"
+        assert any("Page name is already used" in warning for warning in result["warnings"])
         assert account.followers_count == 125
         assert post.title == "Milestone two test post"
         assert snapshot.latest_views == 1200
@@ -1044,6 +1071,190 @@ def test_x_sync_maps_mocked_tweets_and_follower_deltas(test_engine, monkeypatch)
         assert metric.views == 0  # first sync stores cumulative baseline only
         assert account.followers_count == 125
         assert account_metric.followers_gained == 25
+
+
+def test_x_sync_refreshes_access_token_after_invalid_token_response(
+    client, creator_token, test_engine, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from app import x_service
+
+    with Session(test_engine) as db:
+        profile = _creator_profile(db)
+        account = SocialAccount(
+            creator_profile_id=profile.id,
+            platform="X",
+            handle="@x-invalid-token-retry",
+            followers_count=1,
+            is_connected=True,
+        )
+        db.add(account)
+        db.flush()
+        account_id = account.id
+        db.commit()
+
+    credential = SimpleNamespace(
+        access_token="stale-access-token",
+        refresh_token="valid-refresh-token",
+        provider_account_id="x-member-retry",
+        token_type="Bearer",
+        scopes=("users.read", "tweet.read", "offline.access"),
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+    )
+    monkeypatch.setattr(
+        "app.routers.integrations.load_oauth_credential",
+        lambda db, social_account_id: credential,
+    )
+    refresh_calls = []
+    saved_credentials = []
+
+    def fake_refresh(refresh_token):
+        refresh_calls.append(refresh_token)
+        return {
+            "access_token": "fresh-access-token",
+            "refresh_token": "rotated-refresh-token",
+            "expires_in": 7200,
+        }
+
+    monkeypatch.setattr("app.routers.integrations.x_refresh_token", fake_refresh)
+    monkeypatch.setattr(
+        "app.routers.integrations.save_oauth_credential",
+        lambda db, **kwargs: saved_credentials.append(kwargs),
+    )
+    sync_tokens = []
+
+    def fake_sync(db, account, access_token, provider_account_id):
+        sync_tokens.append(access_token)
+        if access_token == "stale-access-token":
+            raise x_service.XProviderError(
+                "X API request failed (HTTP 400). Provider says: "
+                "Value passed for the token was invalid.",
+                400,
+            )
+        return {"platform": "X", "posts_synced": 1}
+
+    monkeypatch.setattr("app.routers.integrations.sync_x_account", fake_sync)
+
+    response = client.post(
+        f"/api/integrations/x/sync/{account_id}",
+        headers={"Authorization": f"Bearer {creator_token}"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["posts_synced"] == 1
+    assert sync_tokens == ["stale-access-token", "fresh-access-token"]
+    assert refresh_calls == ["valid-refresh-token"]
+    assert saved_credentials[0]["refresh_token"] == "rotated-refresh-token"
+
+
+def test_x_sync_requests_reconnect_when_refresh_token_is_invalid(
+    client, creator_token, test_engine, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from app import x_service
+
+    with Session(test_engine) as db:
+        profile = _creator_profile(db)
+        account = SocialAccount(
+            creator_profile_id=profile.id,
+            platform="X",
+            handle="@x-invalid-refresh-token",
+            followers_count=1,
+            is_connected=True,
+        )
+        db.add(account)
+        db.flush()
+        account_id = account.id
+        db.commit()
+
+    credential = SimpleNamespace(
+        access_token="stale-access-token",
+        refresh_token="invalid-refresh-token",
+        provider_account_id="x-member-invalid-refresh",
+        token_type="Bearer",
+        scopes=("users.read", "tweet.read", "offline.access"),
+        expires_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+    )
+    monkeypatch.setattr(
+        "app.routers.integrations.load_oauth_credential",
+        lambda db, social_account_id: credential,
+    )
+
+    def invalid_refresh(_refresh_token):
+        raise x_service.XProviderError(
+            "X API request failed (HTTP 400). Provider says: "
+            "Value passed for the token was invalid.",
+            400,
+        )
+
+    monkeypatch.setattr("app.routers.integrations.x_refresh_token", invalid_refresh)
+
+    response = client.post(
+        f"/api/integrations/x/sync/{account_id}",
+        headers={"Authorization": f"Bearer {creator_token}"},
+    )
+
+    assert response.status_code == 409
+    assert "Reconnect the account" in response.json()["detail"]
+
+
+def test_x_recent_posts_falls_back_when_restricted_metrics_are_unavailable(monkeypatch):
+    from app import x_service
+
+    calls = []
+
+    def fake_api_get(path, token, params):
+        calls.append((path, token, dict(params)))
+        if len(calls) == 1:
+            raise x_service.XProviderError(
+                "X API request failed (HTTP 403). Provider says: non_public_metrics is not available.",
+                403,
+            )
+        return {"data": [{"id": "post-1", "text": "Public metrics remain available"}]}
+
+    monkeypatch.setattr(x_service, "api_get", fake_api_get)
+
+    posts = x_service.list_recent_posts("x-token", "user-1")
+
+    assert posts == [{"id": "post-1", "text": "Public metrics remain available"}]
+    assert len(calls) == 2
+    assert "non_public_metrics" in calls[0][2]["tweet.fields"]
+    assert "organic_metrics" in calls[0][2]["tweet.fields"]
+    assert calls[1][2]["tweet.fields"] == "created_at,public_metrics,entities"
+
+
+def test_x_sync_preserves_profile_data_when_recent_posts_are_unavailable(test_engine, monkeypatch):
+    from app import x_service
+
+    with Session(test_engine) as db:
+        profile = _creator_profile(db)
+        account = SocialAccount(
+            creator_profile_id=profile.id, platform="X", handle="@x_partial_sync",
+            followers_count=100, is_connected=True,
+        )
+        db.add(account)
+        db.flush()
+        monkeypatch.setattr(x_service, "get_profile", lambda _token: {
+            "id": "x-partial-sync", "username": "x_partial_sync",
+            "public_metrics": {"followers_count": 125},
+        })
+
+        def unavailable_posts(*_args):
+            raise x_service.XProviderError("X API access is unavailable.", 403)
+
+        monkeypatch.setattr(x_service, "list_recent_posts", unavailable_posts)
+        result = x_service.sync_x_account(db, account, "mock-x-token", "x-partial-sync")
+        db.commit()
+
+        account_metric = db.query(AccountMetric).filter_by(
+            social_account_id=account.id, recorded_on=date.today()
+        ).one()
+        assert account.followers_count == 125
+        assert result["posts_synced"] == 0
+        assert "Recent X posts could not be fetched" in result["warnings"][0]
+        assert account_metric.followers_count == 125
 
 
 def test_linkedin_sync_maps_mocked_post_analytics_and_follower_deltas(test_engine, monkeypatch):
@@ -1096,3 +1307,174 @@ def test_connect_x_and_linkedin_return_setup_error_when_credentials_missing(clie
     linkedin = client.get("/api/integrations/linkedin/connect", headers=headers)
     assert x.status_code == 503 and "X_CLIENT_ID" in x.json()["detail"]
     assert linkedin.status_code == 503 and "LINKEDIN_CLIENT_ID" in linkedin.json()["detail"]
+
+
+def _second_creator_profile(db: Session, email: str) -> CreatorProfile:
+    """Create an additional creator identity for cross-creator account tests."""
+    user = User(
+        email=email,
+        full_name="Second Creator",
+        hashed_password="not-used",
+        role="creator",
+    )
+    db.add(user)
+    db.flush()
+
+    profile = CreatorProfile(user_id=user.id, display_name="Second Creator")
+    db.add(profile)
+    db.flush()
+    return profile
+
+
+def test_new_creator_can_connect_channel_another_creator_disconnected(test_engine):
+    """A disconnected account left by another creator must not block a new
+    creator from connecting the same platform identity (regression for the
+    'integration did not connect on a new account' bug)."""
+    from fastapi import HTTPException
+
+    from app.routers.integrations import _upsert_connected_account
+
+    with Session(test_engine) as db:
+        profile_a = _creator_profile(db)
+        stale = SocialAccount(
+            creator_profile_id=profile_a.id,
+            platform="YouTube",
+            handle="@shared-handle",
+            followers_count=100,
+            is_connected=False,
+        )
+        db.add(stale)
+        db.flush()
+
+        profile_b = _second_creator_profile(db, "second-creator@test.dev")
+
+        account = _upsert_connected_account(
+            db,
+            profile_b,
+            platform="YouTube",
+            provider_account_id="UC-new-creator",
+            handle="@shared-handle",
+            followers=250,
+            profile_url="https://www.youtube.com/channel/UC-new-creator",
+        )
+
+        assert account.creator_profile_id == profile_b.id
+        assert account.is_connected is True
+        assert account.followers_count == 250
+        # The inactive row is reclaimed so the unique (platform, handle)
+        # constraint stays satisfied.
+        assert account.id == stale.id
+
+
+def test_connect_is_blocked_while_identity_active_on_another_creator(test_engine):
+    """A still-connected account on another creator profile must keep blocking
+    the same identity — only inactive rows can be reclaimed."""
+    from fastapi import HTTPException
+
+    from app.routers.integrations import _upsert_connected_account
+
+    with Session(test_engine) as db:
+        profile_a = _creator_profile(db)
+        db.add_all([
+            SocialAccount(
+                creator_profile_id=profile_a.id,
+                platform="YouTube",
+                handle="@live-handle",
+                followers_count=10,
+                is_connected=True,
+            ),
+            SocialAccount(
+                creator_profile_id=profile_a.id,
+                platform="YouTube",
+                handle="UC-live-channel",
+                followers_count=10,
+                is_connected=True,
+            ),
+        ])
+        db.flush()
+
+        profile_b = _second_creator_profile(db, "blocked-creator@test.dev")
+
+        with pytest.raises(HTTPException) as exc_info:
+            _upsert_connected_account(
+                db,
+                profile_b,
+                platform="YouTube",
+                provider_account_id="UC-live-channel",
+                handle="@live-handle",
+                followers=5,
+                profile_url=None,
+            )
+
+        assert exc_info.value.status_code == 409
+
+
+def test_same_creator_reconnect_reuses_own_disconnected_row(test_engine):
+    from app.routers.integrations import _upsert_connected_account
+
+    with Session(test_engine) as db:
+        profile = _creator_profile(db)
+        own = SocialAccount(
+            creator_profile_id=profile.id,
+            platform="YouTube",
+            handle="@own-handle",
+            followers_count=40,
+            is_connected=False,
+        )
+        db.add(own)
+        db.flush()
+
+        account = _upsert_connected_account(
+            db,
+            profile,
+            platform="YouTube",
+            provider_account_id="UC-own",
+            handle="@own-handle",
+            followers=60,
+            profile_url="https://www.youtube.com/channel/UC-own",
+        )
+
+        assert account.id == own.id
+        assert account.is_connected is True
+        assert account.followers_count == 60
+
+
+def test_inactive_row_with_stored_credential_still_blocks_other_creator(test_engine):
+    from fastapi import HTTPException
+
+    from app.routers.integrations import _upsert_connected_account
+
+    with Session(test_engine) as db:
+        profile_a = _creator_profile(db)
+        stale = SocialAccount(
+            creator_profile_id=profile_a.id,
+            platform="X",
+            handle="@shared-x",
+            followers_count=10,
+            is_connected=False,
+        )
+        db.add(stale)
+        db.flush()
+        save_oauth_credential(
+            db,
+            social_account_id=stale.id,
+            access_token="x-access-token",
+            provider_account_id="x-shared-id",
+            scopes=["users.read"],
+        )
+        db.flush()
+
+        profile_b = _second_creator_profile(db, "x-creator@test.dev")
+
+        with pytest.raises(HTTPException) as exc_info:
+            _upsert_connected_account(
+                db,
+                profile_b,
+                platform="X",
+                provider_account_id="x-shared-id",
+                handle="@shared-x",
+                followers=5,
+                profile_url=None,
+            )
+
+        assert exc_info.value.status_code == 409

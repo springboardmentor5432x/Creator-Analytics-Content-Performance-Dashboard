@@ -487,10 +487,26 @@ def exchange_authorization_code(code: str) -> dict:
         ) from exc
 
     if response.is_error:
-        raise YouTubeProviderError(
-            "Google rejected the OAuth authorization code. Try connecting again.",
-            400,
-        )
+        provider_detail = ""
+
+        try:
+            error_payload = response.json()
+        except ValueError:
+            error_payload = {}
+
+        if isinstance(error_payload, dict):
+            provider_detail = str(
+                error_payload.get("error_description")
+                or error_payload.get("error")
+                or ""
+            ).strip()
+
+        message = "Google rejected the OAuth authorization code. Try connecting again."
+
+        if provider_detail:
+            message = f"{message} Provider says: {provider_detail[:300]}"
+
+        raise YouTubeProviderError(message, 400)
 
     data = response.json()
 
@@ -526,10 +542,21 @@ def refresh_access_token(refresh_token: str) -> dict:
         ) from exc
 
     if response.is_error:
-        raise YouTubeProviderError(
-            "Google rejected the refresh token. Reconnect the YouTube account.",
-            401,
-        )
+        provider_detail = ""
+        try:
+            error_payload = response.json()
+        except ValueError:
+            error_payload = {}
+        if isinstance(error_payload, dict):
+            provider_detail = str(
+                error_payload.get("error_description")
+                or error_payload.get("error")
+                or ""
+            ).strip()
+        message = "Google rejected the refresh token. Reconnect the YouTube account."
+        if provider_detail:
+            message = f"{message} Provider says: {provider_detail[:200]}"
+        raise YouTubeProviderError(message, 401)
 
     data = response.json()
 
@@ -821,6 +848,7 @@ def sync_youtube_account(
         ContentMetric,
         ContentPost,
         ContentSnapshot,
+        SocialAccount,
     )
 
     warnings: list[str] = []
@@ -854,11 +882,24 @@ def sync_youtube_account(
     custom_url = snippet.get("customUrl")
 
     if custom_url:
-        social_account.handle = (
-            custom_url
-            if custom_url.startswith("@")
+        desired_handle = (
+            str(custom_url)
+            if str(custom_url).startswith("@")
             else f"@{custom_url}"
-        )
+        )[:120]
+        if desired_handle != social_account.handle:
+            handle_taken = (
+                db.query(SocialAccount.id)
+                .filter(
+                    SocialAccount.platform == social_account.platform,
+                    SocialAccount.handle == desired_handle,
+                    SocialAccount.id != social_account.id,
+                )
+                .first()
+                is not None
+            )
+            if not handle_taken:
+                social_account.handle = desired_handle
 
     social_account.profile_url = (
         f"https://www.youtube.com/channel/{actual_channel_id}"

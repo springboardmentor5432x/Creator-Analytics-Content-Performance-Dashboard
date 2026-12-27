@@ -30,7 +30,7 @@ client secret or access token.
 | --- | --- | --- | --- |
 | YouTube public Data API | Implemented | API key configured | Available for public channel tracking |
 | YouTube owner OAuth / Analytics | Implemented | Google client ID, client secret, and token-encryption key configured | Blocked until the Google account is approved in the consent-screen audience, then it needs a successful authorization and sync |
-| Instagram | Implemented | Meta client ID/secret missing | Not ready for a live connection |
+| Instagram | Implemented | Requires shared Meta credentials plus Unified Login configuration `28840514288982833` in System-user mode | Live OAuth not verified |
 | Facebook Pages | Implemented | Meta client ID/secret missing | Not ready for a live connection |
 | X | Implemented | Client ID/secret missing | Not ready for a live connection |
 | LinkedIn | Implemented | Client ID/secret missing | Not ready for a live connection |
@@ -101,13 +101,13 @@ Google’s official references:
 
 For every provider, create the developer application in the provider’s own
 developer console, enable the specified product/scopes, register the exact
-callback URL below, and place only the client ID/key and client secret in
-`backend/.env`. Never put secrets in the Vite frontend, source control, or a
-chat.
+callback URL below, and place only the required app credentials/configuration
+IDs in `backend/.env`. Never put secrets in the Vite frontend, source control,
+or a chat.
 
 | Provider | Callback | Required external authorization |
 | --- | --- | --- |
-| Instagram | `http://localhost:8001/api/integrations/instagram/callback` | Eligible professional Creator/Business account, Instagram product, Insights permissions, and any required Meta review |
+| Instagram | `https://parsley-washhouse-tasting.ngrok-free.dev/api/integrations/instagram/callback` | Unified Login System-user configuration with `instagram_basic`; no Facebook Page link or `pages_show_list` required |
 | Facebook Pages | `http://localhost:8001/api/integrations/facebook/callback` | Facebook Login, a manageable Page, Page permissions, and any required Meta review |
 | X | `http://127.0.0.1:8001/api/integrations/x/callback` | OAuth 2.0 with PKCE, `users.read`, `tweet.read`, `offline.access`, and an API plan that exposes the requested endpoints |
 | LinkedIn | `http://127.0.0.1:8001/api/integrations/linkedin/callback` | Approved LinkedIn products and member analytics scopes; OAuth alone does not grant analytics access |

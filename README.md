@@ -1,17 +1,9 @@
 # CreatorIQ — Creator Analytics & Content Performance Dashboard
 
-[![Backend Tests](https://img.shields.io/badge/backend%20tests-95%20passing-brightgreen)](#testing)
-[![Frontend Build](https://img.shields.io/badge/frontend%20build-passing-brightgreen)](#frontend)
-[![License](https://img.shields.io/badge/license-MIT-blue)](#license)
-
-A production-grade, full-stack analytics platform for creators, agencies, and administrators.
-CreatorIQ connects to social platforms (YouTube, Instagram, Facebook, X, LinkedIn), imports
-performance metrics, and surfaces content, audience, growth, and revenue analytics behind a
-consent-based collaboration model where **creators always own their data**.
-
-> **CreatorIQ 1.0** is the complete deliverable: authentication and role workspaces, platform
-> integrations, public creator discovery, analytics, revenue tracking, reports and schedules,
-> notifications, and consent-based collaboration.
+A full-stack analytics platform for creators, agencies, marketing teams, and administrators.
+CreatorIQ connects to social platforms (YouTube, Instagram, Facebook, LinkedIn, and X), imports
+performance metrics via official OAuth APIs, and surfaces content, audience, growth, revenue, and
+reporting analytics behind a consent-based collaboration model where **creators always own their data**.
 
 ---
 
@@ -44,7 +36,7 @@ consent-based collaboration model where **creators always own their data**.
 
 **Platform Integrations**
 - YouTube OAuth 2.0 (Data + Analytics APIs), encrypted token storage, refresh, sync.
-- Instagram (Unified Login / Graph API) for eligible professional Creator/Business accounts.
+- Instagram Graph API via Facebook Login for Business for eligible professional Creator/Business accounts linked to a Facebook Page.
 - Facebook Pages, X (OAuth 2.0 PKCE), and LinkedIn connectors with setup-status detection.
 - Public YouTube Creator Discovery with channel/handle resolution, uploads pagination, and timestamped snapshots — distinct from OAuth analytics.
 
@@ -74,7 +66,7 @@ consent-based collaboration model where **creators always own their data**.
 | **Creator** | Overview, Creator discovery, Connected accounts, Content analytics, Audience insights, Growth & trends, Revenue, Reports, Notifications, Shared access, Account settings | Owns all private social connections; explicitly approves, scopes, and revokes collaborator access per permission. |
 | **Agency** | Overview, Creator access, Campaigns, Content, Reports, Notifications, Team management, Account settings | May view only the summaries a Creator approves for that specific Agency workspace; campaign assignments and reports never bypass consent. |
 | **Marketing Team** | Overview, Creator access, Notifications, Account settings | Uses the same Creator-consent flow; cannot see another Creator's private credentials or raw analytics. |
-| **Administrator** | Overview, User management, Access governance, Account settings | Manages accounts and reviews collaboration state, but cannot open private creator analytics. |
+| **Administrator** | Overview, User management, Roles & permissions, Social accounts, Integration management, Sync monitoring, System health, Error logs, Audit logs, Admin notifications, Security settings, Platform configuration, Access governance, Account settings | Manages users, platform configuration, and system health without exposing private creator tokens or raw analytics. |
 
 Agency owners/admins manage colleagues from **Team management**; each member signs in with their own account and a scoped workspace role (Owner, Admin, Campaign Manager, Analyst, Viewer). Creators receive requests via **Shared access** and decide which permissions to grant.
 
@@ -87,9 +79,9 @@ Agency owners/admins manage colleagues from **Team management**; each member sig
 | Frontend | React 18, Vite 6, lucide-react, Recharts |
 | Backend | FastAPI, SQLAlchemy, Pydantic, Alembic |
 | Database | SQLite (local dev) / PostgreSQL (Docker) |
-| Auth | JWT (HS256), bcrypt password hashing, Fernet token encryption |
-| Reporting | ReportLab (PDF), openpyxl (XLSX), stdlib (CSV) |
-| Testing | pytest, FastAPI TestClient, Vitest-ready frontend |
+| Auth | JWT (HS256), Argon2 password hashing (`pwdlib`), Fernet token encryption |
+| Reporting | ReportLab (multi-page A4 PDF), stdlib `zipfile` (XLSX), stdlib `csv` (CSV) |
+| Testing | `pytest`, FastAPI `TestClient`, `Vitest` |
 
 ---
 
@@ -179,10 +171,11 @@ All settings are read from `backend/.env` (see `backend/.env.example`). Key vari
 | `SEED_DEMO_DATA` | Seed demo accounts on startup (`true`/`false`). |
 | `YOUTUBE_API_KEY` | Enables public YouTube channel discovery. |
 | `GOOGLE_OAUTH_CLIENT_ID/SECRET` | YouTube OAuth credentials. |
-| `META_OAUTH_CLIENT_ID/SECRET` | Shared Meta app credentials (Facebook + Instagram). |
-| `META_OAUTH_CONFIG_ID` | Optional Facebook Login for Business config. |
-| `INSTAGRAM_CLIENT_ID/SECRET/CONFIG_ID` | Instagram Unified Login (optional, falls back to Meta credentials). |
-| `INSTAGRAM_REDIRECT_URI` | Must match the URL registered in the Meta app exactly. |
+| `META_APP_ID`, `META_APP_SECRET` | Shared Meta app credentials for Facebook and Instagram integrations. |
+| `FACEBOOK_OAUTH_CONFIG_ID` | Optional Facebook Login for Business config. |
+| `INSTAGRAM_API_CONFIG_ID` | Instagram Graph API Facebook Login for Business configuration ID. Keep separate from `FACEBOOK_OAUTH_CONFIG_ID`. |
+| `INSTAGRAM_REDIRECT_URI` | Must exactly match the Instagram callback registered in Facebook Login settings. |
+| `INSTAGRAM_LOGIN_TOKEN_TYPE` | Token type configured for the Instagram login (`user` or `system_user`; defaults to `user`). |
 | `X_CLIENT_ID/SECRET`, `LINKEDIN_CLIENT_ID/SECRET` | X and LinkedIn OAuth credentials. |
 
 Provider credentials are optional until you connect a provider; the app reports setup status on the **Connected accounts** page.
@@ -218,11 +211,12 @@ From `backend` with the virtual environment active:
 python -m pytest -q
 ```
 
-The suite (95 tests) covers baseline auth/role flows, Fernet encryption, OAuth state, analytics endpoints, mocked provider sync, revenue/report/notification/scheduling, CSV downloads, credential non-exposure, administrator privacy boundaries, creator-controlled sharing, security hardening (rate limiting, session revocation, notification scoping/preferences, CSV injection), and the agency workspace (role guarding, team lifecycle, campaigns with consent-gated assignment, authorized content, report generate/download/delete with ownership checks). No live credentials or outbound API calls are required.
+The suite (`208` tests) covers auth/role flows, Fernet encryption, OAuth state, analytics endpoints, mocked provider sync, revenue/report/notification/scheduling, multi-page A4 PDF & CSV/XLSX downloads, credential non-exposure, administrator governance & enterprise endpoints, creator-controlled sharing, security hardening, access-log redaction, and the agency workspace. No live credentials or outbound API calls are required.
 
-Frontend build:
+Frontend tests and production build:
 ```powershell
 cd frontend
+npm test -- --run
 npm run build
 ```
 
@@ -234,6 +228,7 @@ npm run build
 - **Creator-owned data** — social tokens, analytics, and revenue are scoped to the authenticated Creator profile; collaborators never see raw metrics.
 - **Consent-based access** — collaborators request access; Creators approve with granular permissions, tighten them later, or revoke instantly; enforcement is server-side.
 - **Encrypted secrets** — OAuth tokens encrypted at rest with Fernet; the key must be backed up (losing it makes stored tokens unrecoverable).
+- **Redacted access logs** — OAuth callback query strings and sensitive token/code query values are omitted from Uvicorn access logs.
 - **Hardening** — login rate limiting, session rotation on password change, logout-other-sessions, login-activity audit, CSV formula-injection neutralization, role-scoped notifications with per-user preferences.
 - **No fabricated metrics** — unavailable platform metrics are reported as `N/A`/`null`, never zero.
 

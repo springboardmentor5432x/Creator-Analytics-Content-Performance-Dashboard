@@ -50,6 +50,29 @@ def _request(method: str, url: str, *, params=None, data=None, bearer=None, rest
         raise LinkedInProviderError("Could not reach LinkedIn. Check connectivity and retry.", 502) from exc
     if response.is_error:
         status = response.status_code
+
+        provider_message = ""
+
+        try:
+            error_payload = response.json()
+        except ValueError:
+            error_payload = {}
+
+        if isinstance(error_payload, dict):
+            error = error_payload.get("error")
+            provider_message = str(
+                error_payload.get("error_description")
+                or error_payload.get("message")
+                or ""
+            ).strip()
+
+            if not provider_message and isinstance(error, dict):
+                provider_message = str(
+                    error.get("message")
+                    or error.get("status")
+                    or ""
+                ).strip()
+
         if status == 401:
             message, mapped = "LinkedIn rejected the access token. Reconnect the account.", 401
         elif status == 403:
@@ -58,6 +81,10 @@ def _request(method: str, url: str, *, params=None, data=None, bearer=None, rest
             message, mapped = "LinkedIn API rate limit reached. Retry later.", 429
         else:
             message, mapped = f"LinkedIn API request failed (HTTP {status}).", 502
+
+        if provider_message:
+            message = f"{message} Provider says: {provider_message[:300]}"
+
         raise LinkedInProviderError(message, mapped)
     try:
         payload = response.json()

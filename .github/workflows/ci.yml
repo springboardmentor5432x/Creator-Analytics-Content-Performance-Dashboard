@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  backend-tests:
+    name: Backend tests (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run test suite
+        env:
+          PYTHONPATH: ${{ github.workspace }}/backend
+        run: |
+          trap 'rm -f .env' EXIT
+          KEY=$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+          cat <<EOF > .env
+          OAUTH_TOKEN_ENCRYPTION_KEY=$KEY
+          META_APP_ID=ci-test-meta-id
+          META_APP_SECRET=ci-test-meta-secret
+          LINKEDIN_CLIENT_ID=ci-test-li-id
+          LINKEDIN_CLIENT_SECRET=ci-test-li-secret
+          EOF
+          python -m pytest -q
+
+  frontend-build:
+    name: Frontend build (Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run frontend tests
+        run: npm test -- --run
+
+      - name: Build production bundle
+        run: npm run build

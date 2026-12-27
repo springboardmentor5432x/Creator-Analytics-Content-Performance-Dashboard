@@ -15,8 +15,8 @@ Each live provider needs an app registered with its developer portal, a callback
 
 - [ ] Generate a stable `OAUTH_TOKEN_ENCRYPTION_KEY`; store it outside version control and back it up securely.
 - [ ] YouTube: Google Cloud project, YouTube Data API v3 + Analytics API, OAuth Web Client, test users, `youtube.readonly` and `yt-analytics.readonly`.
-- [ ] Instagram: Meta developer app configured for Instagram Login, eligible professional account, `instagram_business_basic` and `instagram_business_manage_insights`.
-- [ ] Facebook Pages: Meta app with Facebook Login for Business, a configuration ID, and only `pages_show_list` and `pages_read_engagement` (Meta rejects `read_insights` and `pages_read_user_content` as invalid scopes).
+- [ ] Instagram: Unified Login configuration `28840514288982833`, System-user token mode with Never expiration, and `instagram_basic`; select and share the professional account as a business asset. `instagram_manage_insights`, `instagram_manage_comments`, and `instagram_content_publish` enable their respective features.
+- [ ] Facebook Pages: Meta app requesting only `pages_show_list` and `pages_read_engagement` (Meta rejects `read_insights` and `pages_read_user_content` as invalid scopes). A Facebook Login for Business config ID is optional.
 - [ ] X: X Developer app with OAuth 2.0, PKCE, and `users.read`, `tweet.read`, `offline.access`; API endpoints and usage depend on the app's plan.
 - [ ] LinkedIn: LinkedIn app with the approved member analytics products/scopes configured by the operator; access to member post/profile analytics is not guaranteed by OAuth alone.
 - [ ] Keep all OAuth secrets out of React/Vite variables and never paste them into chats or commits.

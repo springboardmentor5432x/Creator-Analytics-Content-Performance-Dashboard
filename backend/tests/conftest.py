@@ -72,3 +72,13 @@ def creator_token(client: TestClient) -> str:
 @pytest.fixture()
 def admin_token(client: TestClient) -> str:
     return login(client, "admin@creatoriq.dev", "CreatorIQAdmin@123")
+
+
+@pytest.fixture()
+def agency_token(client: TestClient) -> str:
+    return login(client, "agency@creatoriq.dev", "AgencyDemo@123")
+
+
+@pytest.fixture()
+def marketing_token(client: TestClient) -> str:
+    return login(client, "marketing@creatoriq.dev", "MarketingDemo@123")
