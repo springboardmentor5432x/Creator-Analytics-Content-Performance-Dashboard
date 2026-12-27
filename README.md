@@ -1,302 +1,439 @@
-# CreatorIQ — Creator Analytics & Content Performance Dashboard
+<h1 align="center">CreatorIQ</h1>
 
-A full-stack analytics platform for creators, agencies, marketing teams, and administrators.
-CreatorIQ connects to social platforms (YouTube, Instagram, Facebook, LinkedIn, and X), imports
-performance metrics via official OAuth APIs, and surfaces content, audience, growth, revenue, and
-reporting analytics behind a consent-based collaboration model where **creators always own their data**.
+<p align="center">
+  <strong>Empowering Creators Through Data Ownership, Transparency &amp; Intelligent Insights</strong>
+</p>
 
----
+<p align="center">
+  <strong>A Unified Creator Analytics &amp; Content Performance Platform</strong><br/>
+  Turning fragmented social media data into meaningful insights, smarter decisions, and creator-controlled collaboration.
+</p>
 
-## Table of Contents
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12"/>
+  <img src="https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/>
+  <img src="https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 18"/>
+  <img src="https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 6"/>
+  <img src="https://img.shields.io/badge/SQLAlchemy-ORM-D71F00?style=for-the-badge" alt="SQLAlchemy"/>
+</p>
 
-- [Features](#features)
-- [Role Workspaces](#role-workspaces)
-- [Tech Stack](#tech-stack)
-- [Architecture](#architecture)
-- [Quick Start](#quick-start)
-- [Configuration](#configuration)
-- [API Overview](#api-overview)
-- [Testing](#testing)
-- [Security & Privacy](#security--privacy)
-- [Provider Support Boundary](#provider-support-boundary)
-- [Project Structure](#project-structure)
-- [Scope & Limitations](#scope--limitations)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
-## Features
-
-**Analytics & Insights**
-- Content analytics with per-metric availability indicators (no fabricated values).
-- Audience insights, growth & trends (7/30/90-day windows), and hashtag counts.
-- Cumulative snapshots with daily deltas; first fetch is stored as a baseline, not counted as today's activity.
-- Revenue tracking with creator-owned records, trends, source breakdowns, inline editing, and currency-separated totals.
-
-**Platform Integrations**
-- YouTube OAuth 2.0 (Data + Analytics APIs), encrypted token storage, refresh, sync.
-- Instagram Graph API via Facebook Login for Business for eligible professional Creator/Business accounts linked to a Facebook Page.
-- Facebook Pages, X (OAuth 2.0 PKCE), and LinkedIn connectors with setup-status detection.
-- Public YouTube Creator Discovery with channel/handle resolution, uploads pagination, and timestamped snapshots — distinct from OAuth analytics.
-
-**Reporting & Notifications**
-- Downloadable performance, revenue, and audience reports in PDF, Excel (`.xlsx`), and CSV — generated locally, no external service.
-- Weekly/monthly saved report schedules with an in-process hourly runner and manual run.
-- In-app notifications with per-item and mark-all-read controls; role-scoped inboxes for Creators, Agencies, and Marketing Teams.
-
-**Consent-Based Collaboration**
-- Creators explicitly approve, scope, and revoke collaborator access per permission (profile, followers, content, audience, growth, revenue, platforms).
-- Permission changes take effect on the collaborator's next request; revocation is immediate.
-- Server-side permission gating on every summary endpoint — unauthorized sections are omitted, never masked client-side.
-
-**Account & Security**
-- Password change rotates the session token version, revoking all other sessions and returning a fresh token.
-- "Log out other sessions" control and a personal login-activity audit trail.
-- Brute-force protection: 5 failed sign-ins per IP+email per 10 minutes → HTTP 429.
-- CSV formula-injection neutralization in exported reports.
-- Role-based access control (Creator, Agency, Marketing Team, Administrator) enforced on the backend.
+<p align="center">
+  <a href="#the-problem">The Problem</a> &bull;
+  <a href="#our-solution">Our Solution</a> &bull;
+  <a href="#key-capabilities">Features</a> &bull;
+  <a href="#system-architecture">Architecture</a> &bull;
+  <a href="#getting-started">Get Started</a>
+</p>
 
 ---
 
-## Role Workspaces
+## Overview
 
-| Role | Workspace pages | Privacy boundary |
-|---|---|---|
-| **Creator** | Overview, Creator discovery, Connected accounts, Content analytics, Audience insights, Growth & trends, Revenue, Reports, Notifications, Shared access, Account settings | Owns all private social connections; explicitly approves, scopes, and revokes collaborator access per permission. |
-| **Agency** | Overview, Creator access, Campaigns, Content, Reports, Notifications, Team management, Account settings | May view only the summaries a Creator approves for that specific Agency workspace; campaign assignments and reports never bypass consent. |
-| **Marketing Team** | Overview, Creator access, Notifications, Account settings | Uses the same Creator-consent flow; cannot see another Creator's private credentials or raw analytics. |
-| **Administrator** | Overview, User management, Roles & permissions, Social accounts, Integration management, Sync monitoring, System health, Error logs, Audit logs, Admin notifications, Security settings, Platform configuration, Access governance, Account settings | Manages users, platform configuration, and system health without exposing private creator tokens or raw analytics. |
+The creator economy has opened new opportunities for individuals to build audiences, create digital content, collaborate with brands, and generate income. However, creators often face a fragmented digital environment: performance data is distributed across multiple platforms, understanding audience behaviour requires switching between dashboards, revenue records can be scattered across sources, and sharing metrics with agencies and marketing teams creates privacy and ownership concerns.
 
-Agency owners/admins manage colleagues from **Team management**; each member signs in with their own account and a scoped workspace role (Owner, Admin, Campaign Manager, Analyst, Viewer). Creators receive requests via **Shared access** and decide which permissions to grant.
+**CreatorIQ** addresses these challenges through a unified, privacy-conscious analytics platform. It brings social media performance, audience insights, content intelligence, growth trends, revenue tracking, reporting, and consent-based collaboration into one workspace — putting creators in control of their own data.
 
 ---
 
-## Tech Stack
+## The Problem
 
-| Layer | Technology |
-|---|---|
-| Frontend | React 18, Vite 6, lucide-react, Recharts |
-| Backend | FastAPI, SQLAlchemy, Pydantic, Alembic |
-| Database | SQLite (local dev) / PostgreSQL (Docker) |
-| Auth | JWT (HS256), Argon2 password hashing (`pwdlib`), Fernet token encryption |
-| Reporting | ReportLab (multi-page A4 PDF), stdlib `zipfile` (XLSX), stdlib `csv` (CSV) |
-| Testing | `pytest`, FastAPI `TestClient`, `Vitest` |
+### A Growing Digital Economy, Fragmented Creator Intelligence
 
----
+- **01. Fragmented Performance Data:** Creators working across multiple social platforms must navigate different analytics interfaces, reporting formats, and metric definitions, making cross-platform comparison difficult.
+- **02. Limited Access to Meaningful Insights:** Raw views, likes, comments, and follower counts do not automatically explain what works. Creators need historical trends, engagement comparisons, audience insights, and data-grounded recommendations.
+- **03. Information and Power Imbalance:** Independent creators often have less access to analytical tooling than established agencies and brands, making it harder to demonstrate value during collaborations.
+- **04. Data Ownership and Privacy Concerns:** Sharing account credentials or unrestricted analytics access introduces security and privacy risks. Creators need granular control over what is shared, with whom, and when access expires.
+- **05. Revenue Visibility Challenges:** Creator income can span multiple sources and currencies. Separating financial tracking from content analytics reduces financial clarity.
 
-## Architecture
-
-```
-┌─────────────────┐        /api (proxy)        ┌──────────────────────┐
-│  React / Vite   │ ──────────────────────────▶ │  FastAPI (uvicorn)   │
-│  (port 5173)    │                            │  (port 8001)         │
-└─────────────────┘                            └──────────┬───────────┘
-                                                          │
-                                                          ▼
-                                                ┌──────────────────────┐
-                                                │  SQLAlchemy ORM      │
-                                                │  SQLite / Postgres   │
-                                                └──────────────────────┘
-```
-
-- **Backend** is organized into routers (`auth`, `account`, `admin`, `agency`, `analytics`, `creators`, `integrations`, `monetization`, `workspace`), services, and models under `backend/app/`.
-- **Frontend** is a single-page app in `frontend/src/` with page components under `frontend/src/pages/` and shared styles in `frontend/src/styles.css`.
-- Migrations live in `backend/migrations/` (Alembic); the backend runs `alembic upgrade head` automatically on startup.
+**Why this matters:** Reducing these gaps makes creator analytics more accessible, transparent, and creator-controlled.
 
 ---
 
-## Quick Start
+## Our Solution
 
-### Option A — Local development (Windows PowerShell)
+CreatorIQ centralizes connected social accounts, content evaluation, growth trends, creator-owned revenue records, professional PDF/Excel/CSV reporting, and granular collaboration controls into a single role-based web application.
 
-**1. Backend**
-```powershell
-cd backend
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements-dev.txt
-Copy-Item .env.example .env
-```
+| Problem | CreatorIQ Approach |
+| --- | --- |
+| Fragmented analytics | Unified multi-platform dashboard |
+| Difficult performance evaluation | Side-by-side content comparison and engagement analytics |
+| Limited growth visibility | Historical trends and deterministic reach forecasting |
+| Unclear content strategy | Hashtag analysis and data-backed recommendations |
+| Uncontrolled data sharing | Consent-based, granular permissions enforced on the backend |
+| Scattered revenue records | Creator-owned, currency-separated revenue tracking |
+| Manual reporting | Multi-page A4 PDF, Excel (`.xlsx`), and CSV exports |
 
-Generate a Fernet encryption key (once) and paste it into `backend/.env` as `OAUTH_TOKEN_ENCRYPTION_KEY`:
-```powershell
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-```
-
-Run the API:
-```powershell
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
-```
-Verify `http://127.0.0.1:8001/health` returns `{"status":"ok","service":"creatoriq-api"}`. Docs at `http://127.0.0.1:8001/docs`.
-
-**2. Frontend**
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-Open the URL Vite prints (normally `http://localhost:5173`). The dev proxy forwards `/api` to port 8001.
-
-**3. Sign in with demo accounts**
-| Role | Email | Password |
-|---|---|---|
-| Creator | `demo@creatoriq.dev` | `CreatorIQ@123` |
-| Administrator | `admin@creatoriq.dev` | `CreatorIQAdmin@123` |
-| Agency | `agency@creatoriq.dev` | `AgencyDemo@123` |
-| Marketing Team | `marketing@creatoriq.dev` | `MarketingDemo@123` |
-
-Demo accounts and JWT secrets are for local evaluation only. Set `SEED_DEMO_DATA=false` in `backend/.env` to start with an empty database.
-
-### Option B — Docker Compose
-
-```powershell
-Copy-Item .env.example .env
-docker compose up --build
-```
-Frontend at `http://localhost:4173`, API at `http://localhost:8000`, PostgreSQL inside Docker. Stop with `Ctrl+C`, then `docker compose down` (`-v` to delete the volume).
+> **Core Principle:** Creators own their data, understand their performance, and control who accesses their workspace.
 
 ---
 
-## Configuration
+## Key Capabilities
 
-All settings are read from `backend/.env` (see `backend/.env.example`). Key variables:
+### 1. Unified Social Media Analytics
+Connect supported social accounts and inspect provider-reported metrics in one dashboard:
+- **Supported Platforms:** YouTube, Instagram, Facebook Pages, LinkedIn, and X
+- Cross-platform content views, likes, comments, shares, saves, and engagement rate analysis
+- Platform-wise performance comparisons, audience insights, and historical growth monitoring
+- Explicit metric availability indicators (unavailable metrics appear as `N/A` or `null`, never fabricated values)
 
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | SQLAlchemy connection string (SQLite default). |
-| `JWT_SECRET_KEY` | JWT signing secret — **replace in production**. |
-| `OAUTH_TOKEN_ENCRYPTION_KEY` | Fernet key for OAuth token storage (generate once, back it up). |
-| `SEED_DEMO_DATA` | Seed demo accounts on startup (`true`/`false`). |
-| `YOUTUBE_API_KEY` | Enables public YouTube channel discovery. |
-| `GOOGLE_OAUTH_CLIENT_ID/SECRET` | YouTube OAuth credentials. |
-| `META_APP_ID`, `META_APP_SECRET` | Shared Meta app credentials for Facebook and Instagram integrations. |
-| `FACEBOOK_OAUTH_CONFIG_ID` | Optional Facebook Login for Business config. |
-| `INSTAGRAM_API_CONFIG_ID` | Instagram Graph API Facebook Login for Business configuration ID. Keep separate from `FACEBOOK_OAUTH_CONFIG_ID`. |
-| `INSTAGRAM_REDIRECT_URI` | Must exactly match the Instagram callback registered in Facebook Login settings. |
-| `INSTAGRAM_LOGIN_TOKEN_TYPE` | Token type configured for the Instagram login (`user` or `system_user`; defaults to `user`). |
-| `X_CLIENT_ID/SECRET`, `LINKEDIN_CLIENT_ID/SECRET` | X and LinkedIn OAuth credentials. |
+### 2. Content Intelligence
+- Sortable and searchable content analytics across connected platforms
+- Side-by-side comparison of up to four posts (views, likes, comments, shares)
+- Engagement-rate comparison and published/scheduled status tracking (`ContentManagerPage`)
+- *Note: Publishing and rescheduling remain on the native social platforms.*
 
-Provider credentials are optional until you connect a provider; the app reports setup status on the **Connected accounts** page.
+### 3. Audience & Growth Insights
+- Audience demographics, geography, device usage, and active-hour visualizations where supported
+- 7-day, 30-day, and 90-day trend windows with daily and weekly aggregations
+- Historical follower/subscriber growth, hashtag performance, and hashtag co-occurrence pairs
+- Deterministic linear reach forecasting with an 80% confidence band when sufficient historical observations exist
+
+### 4. Intelligent Recommendation Engine
+- Best posting-hour suggestions grounded in recorded engagement history
+- Top-performing hashtags and topic suggestions
+- Growth strategy observations, follower trend analysis, publishing consistency, and audience insight coverage indicators
+
+### 5. Creator Revenue Management
+- Creator-owned revenue records by income source with inline editing
+- Revenue trends and source-wise breakdowns
+- Strict currency separation (multiple currencies are reported per currency rather than summed improperly)
+
+### 6. Professional Reporting
+- **Supported Formats:** Multi-page A4 PDF (generated locally via ReportLab with CreatorIQ branding, executive KPI summary, vector charts, period comparison table, and insights), Excel (`.xlsx`), and formula-injection-safe CSV
+- Live report preview with platform scope, preset windows (`7/30/90` days), custom date ranges, print support, and download history
+- Weekly and monthly saved report schedules with in-process execution and manual triggers
+
+### 7. Consent-Based Collaboration
+- Collaborators request workspace access; Creators approve, decline, customize, or revoke permissions per category (`profile`, `followers`, `content`, `audience`, `growth`, `revenue`, `platforms`)
+- Updates take effect immediately on the next request and are enforced server-side on every endpoint
+
+### 8. Multi-Role Workspaces
+CreatorIQ separates experience, navigation, and subtle role identity across four distinct roles:
+
+| Role | Key Capabilities & Modules | Privacy Boundary |
+| --- | --- | --- |
+| **Creator** | Overview, Creator Discovery, Connected Accounts, Content Manager, Content Analytics, Audience Insights, Growth & Trends, Recommendations, Revenue, Reports, Notifications, Shared Access, Account Settings | Owns all private OAuth tokens, social data, and collaborator approvals |
+| **Agency** | Agency Overview, Creator Access, Campaigns, Content, Reports, Notifications, Team Management (Owner, Admin, Campaign Manager, Analyst, Viewer), Account Settings | Views only creator-approved summaries; campaigns never bypass consent |
+| **Marketing Team** | Marketing Overview, Creator Access, Notifications, Account Settings | Views only creator-approved summaries; never sees private credentials |
+| **Administrator** | Enterprise Admin Control Center (Overview, User Management, Roles & Permissions, Social Accounts, Integration Management, Sync Monitoring, System Health, Error Logs, Audit Logs, Notifications, Security Settings, Platform Configuration, Access Governance), Account Settings | Manages users, health, and governance without accessing private creator credentials or raw creator analytics |
+
+### 9. Security & Privacy
+- JWT authentication (`HS256`) and Argon2 password hashing (`pwdlib`)
+- Fernet symmetric encryption at rest for OAuth access and refresh tokens
+- Backend-enforced RBAC (`require_roles`, `require_permissions`) and consent gating
+- Login brute-force rate limiting, session-version rotation on password change, other-session revocation, and login activity logs
+- CSV formula-injection neutralization and OAuth callback query redaction in Uvicorn access logs
 
 ---
 
-## API Overview
+## How CreatorIQ Works
 
-All endpoints are prefixed with `/api`. Selected groups:
-
-| Group | Highlights |
-|---|---|
-| **Auth** | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`, `POST /auth/logout` |
-| **Account** | `GET/PATCH /account/profile`, `POST /account/password`, `GET/PATCH /account/preferences`, `GET /account/login-activity`, `GET /account/sessions`, `POST /account/sessions/logout-others` |
-| **Analytics** | `GET /analytics/content`, `/audience`, `/growth`, `/hashtags` |
-| **Integrations** | Provider connect/callback/sync for YouTube, Instagram, Facebook, X, LinkedIn; `GET /integrations/providers`, `/integrations/accounts` |
-| **Discovery** | `GET /creators/youtube/search`, `/resolve`, `POST /creators/youtube/tracked`, sync, load-more |
-| **Revenue & Reports** | `GET /revenue/summary`, `GET/POST/PATCH/DELETE /revenue/records`, `GET/POST /reports`, `/reports/generate`, `/reports/{id}/download`, `/reports/schedules` |
-| **Notifications** | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` (role-scoped) |
-| **Shared Access** | `GET /workspace/permissions`, `/overview`, `GET/POST /workspace/requests`, approve/reject/cancel/revoke/permissions, `GET /workspace/clients`, `/clients/{id}`, `/activity`, `/governance` |
-| **Agency** | `GET /agency/overview`, `GET/POST/PATCH/DELETE /agency/team`, `/campaigns`, `/campaigns/{id}/creators`, `GET /agency/content`, `GET/POST /agency/reports`, `/reports/{id}/download` |
-| **Admin** | `GET /admin/overview`, `GET/POST/PATCH /admin/users`, activate/deactivate, reset-password, `GET /admin/audit-logs`, `/admin/governance` |
-
-Every `/workspace/clients/{access_id}` section is filtered server-side by the permissions the Creator currently grants.
-
----
-
-## Testing
-
-From `backend` with the virtual environment active:
-
-```powershell
-python -m pytest -q
+```mermaid
+flowchart TD
+    A["Social Media Platforms"] --> B["OAuth Authentication"]
+    B --> C["Encrypted Token Storage (Fernet)"]
+    C --> D["Data Synchronization"]
+    D --> E["FastAPI Backend"]
+    E --> F["SQLAlchemy Data Layer"]
+    F --> G["Analytics & Intelligence"]
+    G --> H["Creator Dashboard"]
+    H --> I["Recommendations & PDF Reports"]
+    H --> J["Consent-Based Collaboration"]
+    J --> K["Agency / Marketing Workspace"]
 ```
 
-The suite (`208` tests) covers auth/role flows, Fernet encryption, OAuth state, analytics endpoints, mocked provider sync, revenue/report/notification/scheduling, multi-page A4 PDF & CSV/XLSX downloads, credential non-exposure, administrator governance & enterprise endpoints, creator-controlled sharing, security hardening, access-log redaction, and the agency workspace. No live credentials or outbound API calls are required.
+1. A creator registers and initializes a personal workspace.
+2. Supported social accounts are authorized through official OAuth flows.
+3. Tokens are encrypted at rest and used to synchronize available provider metrics.
+4. Analytics, forecasting, recommendation, and reporting services compute metrics strictly from stored observations.
+5. Creators optionally approve scoped access for Agency or Marketing Team collaborators.
 
-Frontend tests and production build:
-```powershell
-cd frontend
-npm test -- --run
-npm run build
+---
+
+## System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Frontend["Frontend Layer"]
+        A["React 18"]
+        B["Vite 6"]
+        C["Recharts & Lucide React"]
+    end
+
+    subgraph Backend["Backend Layer"]
+        D["FastAPI REST API"]
+        E["JWT & Argon2 Auth"]
+        F["RBAC & Consent Guards"]
+        G["Analytics & OAuth Services"]
+        H["ReportLab PDF / XLSX / CSV"]
+    end
+
+    subgraph Data["Data Layer"]
+        I["SQLAlchemy ORM"]
+        J[("SQLite / PostgreSQL")]
+        K["Alembic Migrations"]
+    end
+
+    subgraph External["External Services"]
+        L["YouTube Data & Analytics APIs"]
+        M["Meta Graph API (Instagram & Facebook)"]
+        N["LinkedIn Community & Profile APIs"]
+        O["X API v2"]
+    end
+
+    A --> B
+    B --> D
+    C --> A
+    D --> E
+    D --> F
+    D --> G
+    D --> H
+    G --> I
+    H --> I
+    I --> J
+    K --> J
+    G <--> External
 ```
 
 ---
 
-## Security & Privacy
+## Technology Stack
 
-- **RBAC enforced on the backend** — every router declares its allowed roles via `require_roles(...)`.
-- **Creator-owned data** — social tokens, analytics, and revenue are scoped to the authenticated Creator profile; collaborators never see raw metrics.
-- **Consent-based access** — collaborators request access; Creators approve with granular permissions, tighten them later, or revoke instantly; enforcement is server-side.
-- **Encrypted secrets** — OAuth tokens encrypted at rest with Fernet; the key must be backed up (losing it makes stored tokens unrecoverable).
-- **Redacted access logs** — OAuth callback query strings and sensitive token/code query values are omitted from Uvicorn access logs.
-- **Hardening** — login rate limiting, session rotation on password change, logout-other-sessions, login-activity audit, CSV formula-injection neutralization, role-scoped notifications with per-user preferences.
-- **No fabricated metrics** — unavailable platform metrics are reported as `N/A`/`null`, never zero.
-
----
-
-## Provider Support Boundary
-
-Connector code exists for YouTube, Instagram, Facebook, X, and LinkedIn. A provider is shown as ready only when its required client credentials and the token-encryption key are configured. Code presence does **not** guarantee that a live provider app has been approved or that an account can access every metric.
-
-Live use requires the relevant developer application, exact registered redirect URI, an eligible account, approved scopes/products, and API access. Only the YouTube public Data API was live-verified in this environment; other providers show setup-required status until valid credentials, scopes, account eligibility, and approvals are available. X fields may depend on API tier; LinkedIn member analytics requires matching granted products/scopes; Meta metrics vary by account eligibility and permissions.
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 18, Vite 6 |
+| **UI & Visualization** | Lucide React, Recharts |
+| **Backend API** | Python 3.12, FastAPI, Uvicorn |
+| **Data Validation** | Pydantic v2, pydantic-settings |
+| **ORM & Migrations** | SQLAlchemy 2, Alembic |
+| **Database** | SQLite (local development), PostgreSQL (Docker / production) |
+| **Authentication & Security** | python-jose (JWT), pwdlib (Argon2), cryptography (Fernet) |
+| **Reporting** | ReportLab (PDF), Python stdlib (`zipfile` XLSX, `csv`) |
+| **Testing & CI** | pytest, FastAPI TestClient, Vitest, React Testing Library, GitHub Actions |
+| **Containers** | Docker, Docker Compose |
 
 ---
 
 ## Project Structure
 
-```
-CreatorIQ_Dashboard/
+```text
+Creator_IQ/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── backend/
 │   ├── app/
-│   │   ├── routers/          # auth, account, admin, agency, analytics, creators,
-│   │   │                     # integrations, monetization, workspace
-│   │   ├── services/         # provider services, report exports, scheduler
-│   │   ├── models.py         # SQLAlchemy models
-│   │   ├── schemas.py        # Pydantic schemas
-│   │   ├── notify.py         # preference-aware notifications
-│   │   └── main.py           # FastAPI app + startup migrations
-│   ├── migrations/           # Alembic migrations
-│   ├── tests/                # 95 tests
+│   │   ├── routers/
+│   │   ├── services/
+│   │   ├── scripts/
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── database.py
+│   │   ├── security.py
+│   │   ├── token_security.py
+│   │   ├── report_exports.py
+│   │   ├── config.py
+│   │   └── main.py
+│   ├── migrations/
+│   ├── tests/
+│   ├── Dockerfile
+│   ├── alembic.ini
 │   ├── .env.example
-│   └── requirements*.txt
+│   ├── requirements.txt
+│   └── requirements-dev.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/            # role & feature pages
-│   │   ├── App.jsx           # shell, routing, sidebar
-│   │   ├── api.js            # axios client
+│   │   ├── __tests__/
+│   │   ├── pages/
+│   │   ├── App.jsx
+│   │   ├── api.js
+│   │   ├── analyticsMode.jsx
+│   │   ├── chartTheme.jsx
 │   │   └── styles.css
-│   └── package.json
-├── docs/                     # architecture, setup, validation notes
-├── schema/                   # ER diagram, PostgreSQL DDL
+│   ├── Dockerfile
+│   ├── nginx.conf
+│   ├── package.json
+│   └── vite.config.js
+├── docs/
+├── schema/
+├── .env.example
+├── .gitignore
+├── CHANGELOG.md
 ├── docker-compose.yml
-├── README.md
-└── CHANGELOG.md
+├── run_tests.bat
+├── start_project.bat
+└── README.md
 ```
 
 ---
 
-## Scope & Limitations
+## Getting Started
 
-- Creator OAuth and integrations are available only to the `creator` role. Agencies and Marketing Teams access only creator-approved summaries through the consent workflow.
-- Sync is manually triggered from **Connected accounts**; no Celery/Redis scheduled sync worker is included.
-- The report scheduler is an in-process local runner; for resilient production scheduling, run the same task in a managed worker with persistent job monitoring.
-- First sync stores cumulative snapshots as a baseline; daily deltas become meaningful after later syncs.
-- Platform data may be delayed or unavailable per provider rules, account eligibility, scopes, or app-review status.
-- Login rate limiting is a simple in-memory per-process limiter (5 failures / 10 min per IP+email). Multi-instance deployments should use a shared limiter (e.g. slowapi + Redis).
-- Failed sign-ins record the client IP as supplied by the request; behind a reverse proxy without trusted forwarded-headers, this will be the proxy address.
-- Production use still requires HTTPS, secure deployment secrets, database migrations, account recovery, secure session/cookie review, logging/monitoring, provider app review, data-retention/privacy controls, and a privacy policy.
+### Prerequisites
+- **Python 3.12**
+- **Node.js 20+** (GitHub Actions CI uses Node 22) and **npm**
+- **Git**
+- Optional: **Docker Desktop** with Docker Compose for containerized setup
+
+### 1. Clone the Repository
+```powershell
+git clone https://github.com/KamaleshTech/Creator_IQ.git
+cd Creator_IQ
+```
+
+### 2. Backend Setup
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+```
+
+Generate a Fernet encryption key and add it to `backend/.env`:
+```powershell
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Minimum local values in `backend/.env`:
+```env
+JWT_SECRET_KEY=replace-with-a-long-random-secret
+OAUTH_TOKEN_ENCRYPTION_KEY=your-generated-fernet-key
+SEED_DEMO_DATA=true
+```
+
+Start the FastAPI server (Alembic migrations and optional demo seeding run on startup):
+```powershell
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+```
+- **Backend API:** `http://127.0.0.1:8001`
+- **Swagger / OpenAPI Docs:** `http://127.0.0.1:8001/docs`
+
+### 3. Frontend Setup
+In a second terminal:
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+- **Frontend App:** `http://localhost:5173` (Vite proxies `/api` requests to `http://127.0.0.1:8001`)
+
+### 4. Local Demo Accounts
+When `SEED_DEMO_DATA=true` is enabled for local development:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| **Creator** | `demo@creatoriq.dev` | `CreatorIQ@123` |
+| **Agency** | `agency@creatoriq.dev` | `AgencyDemo@123` |
+| **Marketing Team** | `marketing@creatoriq.dev` | `MarketingDemo@123` |
+| **Administrator** | `admin@creatoriq.dev` | `CreatorIQAdmin@123` |
+
+> **Security Notice:** These credentials are for local development and evaluation only. Disable `SEED_DEMO_DATA` (`false`) and replace all secrets before any public or production deployment.
+
+---
+
+## Docker Setup
+
+From the project root:
+```powershell
+Copy-Item .env.example .env
+# Set a strong JWT_SECRET_KEY and OAUTH_TOKEN_ENCRYPTION_KEY in .env
+docker compose up --build
+```
+
+| Service | URL |
+| --- | --- |
+| **Frontend** | `http://localhost:4173` |
+| **Backend API** | `http://localhost:8000` |
+| **API Docs** | `http://localhost:8000/docs` |
+| **PostgreSQL** | Internal Docker service |
+
+Stop containers:
+```powershell
+docker compose down
+```
+Remove database volume as well *(destructive)*:
+```powershell
+docker compose down -v
+```
+
+---
+
+## Configuration & Integrations
+
+Live social connections require external developer applications, approved scopes, and registered callback URLs:
+
+| Platform | Integration Mechanism |
+| --- | --- |
+| **YouTube** | Google OAuth 2.0, YouTube Data API v3, and YouTube Analytics API |
+| **Instagram** | Instagram API with Unified Login / Meta Graph API |
+| **Facebook Pages** | Meta Graph API (`pages_show_list`, `pages_read_engagement`) |
+| **X (Twitter)** | OAuth 2.0 with PKCE & X API v2 |
+| **LinkedIn** | LinkedIn OAuth (Login/Posting App 1 + Community Management App 2 separated) |
+
+See [backend/.env.example](backend/.env.example) for the full environment variable reference.
+
+> **Provider Availability Note:** Connector implementation does not guarantee access to all platform metrics in every developer account. Live retrieval depends on Meta/LinkedIn/Google/X app review approvals, account eligibility, granted scopes, and API access tiers.
+
+---
+
+## Testing & Quality Assurance
+
+### Backend Tests (`208` tests)
+From `backend`:
+```powershell
+python -m pytest -q
+```
+
+### Frontend Tests (`14` tests) & Production Build
+From `frontend`:
+```powershell
+npm test -- --run
+npm run build
+```
+
+### Continuous Integration
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) automatically verifies backend `pytest`, frontend `Vitest` tests, and the Vite production bundle on pushes and pull requests.
+
+---
+
+## Scope, Limitations & Future Direction
+
+### Current Scope & Honest Boundaries
+- Live provider analytics depend on external API approvals, scopes, account type, and tier limits.
+- Social account syncing is triggered via connect/manual sync flows (plus hourly in-process scheduled report runner) rather than a distributed background job queue.
+- Content publishing and rescheduling remain on the native social platforms.
+- Production hosting requires external secret management, HTTPS/reverse proxy TLS termination, monitoring, and backups.
+
+### Intended Outcomes & Future Enhancements
+CreatorIQ aims to give independent creators fair access to transparent analytics and creator-controlled sharing. Future directions include background data-ingestion workers, expanded campaign attribution workflows, deeper localization, and enterprise observability integrations.
+
+---
+
+## Documentation
+
+- [Architecture & Workflows](docs/architecture-and-workflows.md)
+- [Milestone 2 Architecture](docs/milestone2-architecture.md)
+- [Milestone 2 Setup Guide](docs/MILESTONE2_SETUP.md)
+- [Milestone 2 End-to-End Guide](docs/MILESTONE2_END_TO_END_GUIDE.md)
+- [Milestone 3 Guide](docs/MILESTONE3_GUIDE.md)
+- [Platform Connection Guide](docs/PLATFORM_CONNECTION_GUIDE.md)
+- [Validation Notes](docs/VALIDATION_NOTES.md)
+- [Changelog](CHANGELOG.md)
 
 ---
 
 ## Contributing
 
 1. Fork the repository and create a feature branch.
-2. Follow the existing code style and naming conventions.
-3. Run `python -m pytest -q` (backend) and `npm run build` (frontend) before submitting.
-4. Open a pull request with a clear description of the change.
+2. Implement your changes and ensure `pytest` and `npm test -- --run && npm run build` pass.
+3. Preserve existing privacy boundaries, RBAC checks, and token security rules.
+4. Open a pull request describing your changes clearly.
 
 ---
 
-## License
-
-This project is released under the MIT License. See [LICENSE](./LICENSE) for details.
+<p align="center">
+  <strong>CreatorIQ</strong><br/>
+  <em>Better Insights. Fairer Collaboration. Creator-Owned Data.</em>
+</p>
